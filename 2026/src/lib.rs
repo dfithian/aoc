@@ -31,6 +31,20 @@ pub fn parse_input_file_char_grid() -> Vec<Vec<char>> {
     })
 }
 
+/// Parse an input file containing a single line
+pub fn parse_input_file_single() -> String
+{
+    parse_input_file_raw(
+        vec![],
+        |mut xs, line| {
+            if !line.is_empty() {
+                xs.push(line);
+            }
+            xs
+        },
+    )[0].clone()
+}
+
 /// Parse an input file ignoring empty lines.
 pub fn parse_input_file<A, F>(init: A, mut f: F) -> A
 where
