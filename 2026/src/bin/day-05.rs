@@ -1,69 +1,52 @@
-use aoc_2026::parse_input_file;
+use std::collections::BTreeSet;
 
-#[derive(Clone, Debug, Copy, PartialEq)]
-enum Color {
-    R,
-    O,
-    Y,
-    G,
-    B,
-    V,
+use aoc_2026::parse_input_file_single;
+
+enum Button {
+    Bksp,
+    Oct,
+    Shift(u64),
+    Mul(u64),
+    Div(u64),
+    Replace(char, char),
 }
 
-fn matches(candidate: &Vec<Color>, barcode: &Vec<Option<Color>>) -> bool {
-    let mut candidate = candidate.iter().cycle();
-    for i in 0..barcode.len() {
-        let this = barcode[i];
-        let next = candidate.next().unwrap();
-        if this.is_some_and(|c| &c != next) {
-            return false;
-        }
+fn press(n: u64, button: &Button) -> u64 {
+    match button {
+        Button::Bksp => n / 10,
+        Button::Oct => format!("{:o}", n).parse::<u64>().unwrap(),
+        Button::Shift(c) => n * 10 + c,
+        Button::Mul(c) => n * c,
+        Button::Div(c) => n / c,
+        Button::Replace(x, y) => n.to_string().chars().into_iter().map(|c| { if c == *x { *y } else { c } }).collect::<String>().parse::<u64>().unwrap(),
     }
-    return true;
 }
 
-fn solve_barcode(barcode: &Vec<Option<Color>>) -> u32 {
-    let mut candidates = vec![vec![]];
-    for i in 0..barcode.len() {
-        let new = match &barcode[i] {
-            Some(c) => vec![*c],
-            None => vec![Color::R, Color::O, Color::Y, Color::G, Color::B, Color::V],
-        };
-        candidates = candidates.into_iter().flat_map(|candidate| {
-            let mut new_candidates = vec![];
-            for c in new.clone() {
-                let mut new_candidate = candidate.clone();
-                new_candidate.push(c);
-                new_candidates.push(new_candidate);
-            }
-            new_candidates
-        }).collect::<Vec<Vec<Color>>>();
-        let index = (i + 1) as u32;
-        for candidate in candidates.iter() {
-            if matches(candidate, barcode) {
-                return index;
+fn walk(buttons: &Vec<Button>) -> u64 {
+    let mut unique: BTreeSet<u64> = BTreeSet::new();
+    for i in 0..buttons.len() {
+        for j in 0..buttons.len() {
+            for k in 0..buttons.len() {
+                unique.insert(press(press(press(0, &buttons[i]), &buttons[j]), &buttons[k]));
             }
         }
     }
-    barcode.len() as u32
+    unique.into_iter().sum()
 }
 
 fn main() {
-    let barcodes = parse_input_file(vec![], |mut xs, next| {
-        xs.push(next.chars().into_iter().map(|c| match c {
-            'r' => Some(Color::R),
-            'o' => Some(Color::O),
-            'y' => Some(Color::Y),
-            'g' => Some(Color::G),
-            'b' => Some(Color::B),
-            'v' => Some(Color::V),
-            '?' => None,
-            _ => panic!("unknown character {c}"),
-        }).collect::<Vec<Option<Color>>>());
-        xs
-    });
-    let cost = barcodes.iter().map(solve_barcode).sum::<u32>();
-    println!("part 1: {cost}");
-    let cost = solve_barcode(&barcodes.concat());
-    println!("part 2: {cost}");
+    let input = parse_input_file_single();
+    let buttons = input.split(" ").into_iter().map(|word| {
+        if word == "[bksp]" { Button::Bksp }
+        else if word == "[oct]" { Button::Oct }
+        else {
+            let chars = word.chars().collect::<Vec<char>>();
+            if let Ok(c) = chars[1..(word.len() - 1)].into_iter().collect::<String>().parse::<u64>() { Button::Shift(c) }
+            else if chars[1] == '*' { Button::Mul(chars[2..(chars.len() - 1)].iter().collect::<String>().parse::<u64>().unwrap()) }
+            else if chars[1] == '/' { Button::Div(chars[2..(chars.len() - 1)].iter().collect::<String>().parse::<u64>().unwrap()) }
+            else { Button::Replace(chars[1], chars[4]) }
+        }
+    }).collect::<Vec<Button>>();
+    let total = walk(&buttons);
+    println!("part 1: {total}");
 }
