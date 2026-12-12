@@ -2,6 +2,7 @@ use std::collections::BTreeSet;
 
 use aoc_2026::parse_input_file_single;
 
+#[derive(Debug, Clone)]
 enum Button {
     Bksp,
     Oct,
@@ -34,6 +35,43 @@ fn walk(buttons: &Vec<Button>) -> u64 {
     unique.into_iter().sum()
 }
 
+fn combinations(buttons: &Vec<Button>) -> Vec<Vec<usize>> {
+    let n = buttons.len();
+    let mut xs = Vec::new();
+    for mask in 1usize..(1usize << n) {
+        let combination = (0..n)
+            .filter(|&i| mask & (1 << i) != 0)
+            .collect();
+
+        xs.push(combination);
+    }
+    xs
+}
+
+fn mash(buttons: &Vec<Button>, combination: &Vec<usize>) -> BTreeSet<u64> {
+    let mut unique: BTreeSet<u64> = BTreeSet::new();
+    let mut n: u64 = 0;
+    loop {
+        n = combination.into_iter().fold(n, |m, i| press(m, &buttons[*i]));
+        if unique.contains(&n) {
+            break;
+        }
+        if n >= 10000 {
+            break;
+        }
+        unique.insert(n);
+    }
+    unique
+}
+
+fn walk_2(buttons: &Vec<Button>) -> u64 {
+    let mut unique: BTreeSet<u64> = BTreeSet::new();
+    for ref combination in combinations(buttons) {
+        unique.append(&mut mash(buttons, combination));
+    }
+    unique.into_iter().sum()
+}
+
 fn main() {
     let input = parse_input_file_single();
     let buttons = input.split(" ").into_iter().map(|word| {
@@ -49,4 +87,6 @@ fn main() {
     }).collect::<Vec<Button>>();
     let total = walk(&buttons);
     println!("part 1: {total}");
+    let total = walk_2(&buttons);
+    println!("part 2: {total}");
 }
