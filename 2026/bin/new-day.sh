@@ -3,7 +3,7 @@ set -e
 cd "$(dirname "$0")"
 today=$(date +%d)
 lastday=$(find ../src/bin -type f -name "*.rs" | grep -v "day-$today" | sort | tail -n 1 | xargs basename | cut -d '.' -f 1 | cut -d '-' -f 2)
-nextday=$(printf '%02d' $((lastday + 1)))
+nextday=$(printf '%02d' $((10#$lastday + 1)))
 mkdir -p "../input/day-$nextday"
 touch "../input/day-$nextday/example.txt"
 touch "../input/day-$nextday/input.txt"
